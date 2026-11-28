@@ -2,6 +2,7 @@ package query
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/Vaspyyy/pulse/collect/gpu"
@@ -77,8 +78,9 @@ func (v *View) Load(th Thresholds) Load {
 		l.Reasons = append(l.Reasons, fmt.Sprintf("memory pressure %.0f%%", p))
 	}
 	if f := v.Snap.Tmp; th.TmpFull > 0 && f.TmpFS && f.Total > 0 && f.Free <= f.Total {
-		if used := 100 * float64(f.Total-f.Free) / float64(f.Total); used > th.TmpFull {
-			l.Reasons = append(l.Reasons, fmt.Sprintf("/tmp %.0f%% full, %s free (tmpfs: it is RAM)", used, Bytes(f.Free)))
+		// compared as printed, so a warning never reads "90% full" at a 90 % limit
+		if used := math.Round(100 * float64(f.Total-f.Free) / float64(f.Total)); used > th.TmpFull {
+			l.Reasons = append(l.Reasons, fmt.Sprintf("/tmp %.0f%% full, %s free (tmpfs, so it uses RAM)", used, Bytes(f.Free)))
 		}
 	}
 	if t := v.T3; t != nil && t.Limits.MemoryHigh > 0 && t.Memory > 0 {

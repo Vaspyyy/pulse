@@ -222,16 +222,23 @@ func TestTmpFull(t *testing.T) {
 		name        string
 		total, free uint64
 		tmpfs       bool
+		config      string
 		want        string
 	}{
-		{"full tmpfs", 32 * gib, 2 * gib, true, "busy: /tmp 94% full, 2.0 GB free (tmpfs: it is RAM)\n"},
-		{"tmpfs below the limit", 32 * gib, 7 * gib, true, quiet},
-		{"full disk", 32 * gib, 1 * gib, false, quiet},
+		{"full tmpfs", 32 * gib, 2 * gib, true, "", "busy: /tmp 94% full, 2.0 GB free (tmpfs, so it uses RAM)\n"},
+		{"tmpfs below the limit", 32 * gib, 7 * gib, true, "", quiet},
+		{"90.4 % prints as 90 %", 1000 * mib, 96 * mib, true, "", quiet},
+		{"90.6 % prints as 91 %", 1000 * mib, 94 * mib, true, "", "busy: /tmp 91% full, 94 MB free (tmpfs, so it uses RAM)\n"},
+		{"full disk", 32 * gib, 1 * gib, false, "", quiet},
+		{"own limit", 32 * gib, 2 * gib, true, "tmp_full = 95\n", quiet},
+		{"check off", 32 * gib, 0, true, "tmp_full = 0\n", quiet},
 	} {
 		m := collecttest.New(16, 62*gib, 50*gib)
 		m.Tmp(c.total, c.free, c.tmpfs)
 		m.Add(collecttest.P{PID: 100, PPID: 1, Comm: "bash", Args: []string{"-bash"}, Start: 100, RSS: 8 * mib})
-		if out, _, _ := run(t, m, map[int]uint64{100: 5}, "load"); out != c.want {
+		config := c.config
+		out, _, _ := runEnv(t, m, map[int]uint64{100: 5}, func(env *Env) { env.Config = config }, "load")
+		if out != c.want {
 			t.Errorf("%s: got %q, want %q", c.name, out, c.want)
 		}
 	}

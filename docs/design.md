@@ -301,7 +301,7 @@ Wording follows the evidence rules: Pulse reports what was measured and what els
 - a GPU drawing more than 30 % of its power limit (72 W of 240 W here; utilisation above 30 % where power can't be read), when no game explains it;
 - memory pressure: PSI `some avg10` above 10 %;
 - T3's agents are within 2 GB of their memory limit;
-- `/tmp` is a tmpfs and more than 90 % full: what it holds is RAM or swap, and when it fills up every program that writes temporary files fails (on 2026-11-28 a full 32 GB `/tmp` broke every agent's shell at once).
+- `/tmp` is a tmpfs and more than 90 % full, counting the rounded percentage it prints (Linux only): what it holds uses RAM or swap, and when it fills up every program that writes temporary files fails (on 2026-11-28 a full 32 GB `/tmp` broke every agent's shell at once).
 
 Game markers:
 

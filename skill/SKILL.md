@@ -46,7 +46,7 @@ Run `pulse load` before timing a build or test, measuring fps, or starting a hea
 - `quiet: cpu 0.8 of 16 cores, gpu draws 31 of 240 W, no game, no memory pressure`: go ahead.
 - `busy: …`: skip the measurement and say why, quoting the reason. Numbers taken next to a running game or another agent's build aren't comparable, and heavy work makes the game stutter.
 
-Busy means any of: a game is running (Steam, Heroic, or anything under gamescope), more than half the CPUs are in use, a GPU draws more than 30 % of its power limit, memory pressure is above 10 %, or T3's agents are within 2 GB of the memory at which T3 throttles them, or `/tmp` is a tmpfs (so its files are RAM) more than 90 % full: then clean up your own temporary files before anything else. Your own build counts as load too: the reason names who uses the CPUs or the GPU. The limits can differ on this machine: `pulse help config` shows where they're set.
+Busy means any of: a game is running (Steam, Heroic, or anything under gamescope), more than half the CPUs are in use, a GPU draws more than 30 % of its power limit, memory pressure is above 10 %, T3's agents are within 2 GB of the memory at which T3 throttles them, or `/tmp` is a tmpfs (so its files use RAM) more than 90 % full: then delete your own temporary files before anything else. Your own build counts as load too: the reason names who uses the CPUs or the GPU. The limits can differ on this machine: `pulse help config` shows where they're set.
 
 ## Measuring a command
 

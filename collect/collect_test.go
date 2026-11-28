@@ -1,6 +1,7 @@
 package collect_test
 
 import (
+	"os"
 	"testing"
 	"testing/fstest"
 
@@ -171,5 +172,14 @@ func TestStatfsLive(t *testing.T) {
 	}
 	if _, ok := statfs("/does/not/exist"); ok {
 		t.Error("statfs of a missing path reported ok")
+	}
+	if f, _ := statfs("/proc"); f.TmpFS {
+		t.Error("/proc seen as a tmpfs")
+	}
+	// The magic number must match a real tmpfs: /dev/shm is one on Linux.
+	if _, err := os.Stat("/dev/shm"); err == nil {
+		if f, ok := statfs("/dev/shm"); !ok || !f.TmpFS {
+			t.Errorf("/dev/shm not seen as a tmpfs: %+v, %v", f, ok)
+		}
 	}
 }
