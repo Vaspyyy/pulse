@@ -2,6 +2,7 @@ package collect_test
 
 import (
 	"os"
+	"runtime"
 	"testing"
 	"testing/fstest"
 
@@ -162,6 +163,9 @@ func TestSharedEvery(t *testing.T) {
 }
 
 func TestStatfsLive(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("statfs is read on Linux only")
+	}
 	statfs := collect.Live().Statfs
 	if statfs == nil {
 		t.Fatal("the live roots read no /tmp")

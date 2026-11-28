@@ -227,8 +227,10 @@ func TestTmpFull(t *testing.T) {
 	}{
 		{"full tmpfs", 32 * gib, 2 * gib, true, "", "busy: /tmp 94% full, 2.0 GB free (tmpfs, so it uses RAM)\n"},
 		{"tmpfs below the limit", 32 * gib, 7 * gib, true, "", quiet},
-		{"90.4 % prints as 90 %", 1000 * mib, 96 * mib, true, "", quiet},
+		{"90.4 % keeps its decimal", 1000 * mib, 96 * mib, true, "", "busy: /tmp 90.4% full, 96 MB free (tmpfs, so it uses RAM)\n"},
 		{"90.6 % prints as 91 %", 1000 * mib, 94 * mib, true, "", "busy: /tmp 91% full, 94 MB free (tmpfs, so it uses RAM)\n"},
+		{"exactly 90 %", 1000 * mib, 100 * mib, true, "", quiet},
+		{"below a fractional limit", 1000 * mib, 95 * mib, true, "tmp_full = 90.8\n", quiet},
 		{"full disk", 32 * gib, 1 * gib, false, "", quiet},
 		{"own limit", 32 * gib, 2 * gib, true, "tmp_full = 95\n", quiet},
 		{"check off", 32 * gib, 0, true, "tmp_full = 0\n", quiet},
