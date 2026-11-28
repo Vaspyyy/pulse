@@ -29,6 +29,9 @@ type Roots struct {
 	// PageSize is the size of the pages statm counts, in bytes. 0 means
 	// the running kernel's.
 	PageSize int
+	// Statfs reports how full the file system holding a path is; nil
+	// leaves Snapshot.Tmp zero.
+	Statfs func(path string) (Fill, bool)
 	// procDir is where Proc is on disk, for the running machine's roots:
 	// the files read for every process at every reading are then read
 	// with three system calls each instead of the six of os.ReadFile.
@@ -37,7 +40,7 @@ type Roots struct {
 
 // Live returns the running machine's roots.
 func Live() Roots {
-	return Roots{Proc: os.DirFS("/proc"), Sys: os.DirFS("/sys"), procDir: "/proc"}
+	return Roots{Proc: os.DirFS("/proc"), Sys: os.DirFS("/sys"), Statfs: statfs, procDir: "/proc"}
 }
 
 // Cgroup returns the cgroup2 root, /sys/fs/cgroup.
@@ -67,7 +70,14 @@ type Snapshot struct {
 	Pressure Pressure
 	Net      IO        // bytes received and sent on physical network interfaces since boot
 	Disk     IO        // bytes read from and written to whole disks since boot
+	Tmp      Fill      // the file system holding /tmp; zero when it can't be read
 	Procs    []Process // ascending by pid
+}
+
+// Fill is how full a file system is, in bytes.
+type Fill struct {
+	Total, Free uint64
+	TmpFS       bool // a tmpfs: what it holds takes RAM or swap
 }
 
 // IO counts bytes in and out since boot.
@@ -179,6 +189,9 @@ func (c *Collector) Snapshot() *Snapshot {
 	s.CPUTemp = c.readCPUTemp()
 	c.readNet(s)
 	c.readDisks(s)
+	if c.roots.Statfs != nil {
+		s.Tmp, _ = c.roots.Statfs("/tmp")
+	}
 	c.readProcs(s)
 	c.readings++
 	return s

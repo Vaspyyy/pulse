@@ -1,6 +1,8 @@
 package collect_test
 
 import (
+	"os"
+	"runtime"
 	"testing"
 	"testing/fstest"
 
@@ -157,5 +159,31 @@ func TestSharedEvery(t *testing.T) {
 	m.Add(p)
 	if got := find(); got.RSS != 10*mib || got.Shared > got.RSS {
 		t.Errorf("after shrinking: %d MB resident, %d MB shared", got.RSS/mib, got.Shared/mib)
+	}
+}
+
+func TestStatfsLive(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("statfs is read on Linux only")
+	}
+	statfs := collect.Live().Statfs
+	if statfs == nil {
+		t.Fatal("the live roots read no /tmp")
+	}
+	f, ok := statfs("/")
+	if !ok || f.Total == 0 || f.Free > f.Total {
+		t.Errorf("statfs(/) = %+v, %v", f, ok)
+	}
+	if _, ok := statfs("/does/not/exist"); ok {
+		t.Error("statfs of a missing path reported ok")
+	}
+	if f, _ := statfs("/proc"); f.TmpFS {
+		t.Error("/proc seen as a tmpfs")
+	}
+	// The magic number must match a real tmpfs: /dev/shm is one on Linux.
+	if _, err := os.Stat("/dev/shm"); err == nil {
+		if f, ok := statfs("/dev/shm"); !ok || !f.TmpFS {
+			t.Errorf("/dev/shm not seen as a tmpfs: %+v, %v", f, ok)
+		}
 	}
 }

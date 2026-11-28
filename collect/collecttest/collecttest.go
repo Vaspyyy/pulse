@@ -22,6 +22,7 @@ type Machine struct {
 	Proc, Sys fstest.MapFS
 	ncpu      int
 	busy, all uint64 // ticks, all CPUs together
+	tmp       *collect.Fill
 	procs     map[int]*P
 }
 
@@ -54,7 +55,17 @@ func New(ncpu int, memTotal, memAvailable uint64) *Machine {
 
 // Roots returns the machine's trees, with 4 KiB pages.
 func (m *Machine) Roots() collect.Roots {
-	return collect.Roots{Proc: m.Proc, Sys: m.Sys, PageSize: 4096}
+	r := collect.Roots{Proc: m.Proc, Sys: m.Sys, PageSize: 4096}
+	if m.tmp != nil {
+		f := *m.tmp
+		r.Statfs = func(p string) (collect.Fill, bool) { return f, p == "/tmp" }
+	}
+	return r
+}
+
+// Tmp sets how full the machine's /tmp is; without it /tmp can't be read.
+func (m *Machine) Tmp(total, free uint64, tmpfs bool) {
+	m.tmp = &collect.Fill{Total: total, Free: free, TmpFS: tmpfs}
 }
 
 // Add adds or replaces a process.

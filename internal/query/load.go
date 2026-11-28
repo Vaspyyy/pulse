@@ -2,6 +2,7 @@ package query
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/Vaspyyy/pulse/collect/gpu"
@@ -13,10 +14,11 @@ type Thresholds struct {
 	GPULoad       float64 // busy above this GPU load in percent (gpu.Device.Load), unless a game explains it
 	MemPressure   float64 // busy above this "some avg10" memory pressure, in percent
 	AgentHeadroom uint64  // busy when T3's agents are this close to being throttled, in bytes
+	TmpFull       float64 // busy when a tmpfs /tmp is fuller than this, in percent; 0 never
 }
 
 // DefaultThresholds are the ones in docs/design.md, "The load verdict".
-var DefaultThresholds = Thresholds{CPUShare: 0.5, GPULoad: 30, MemPressure: 10, AgentHeadroom: 2 << 30}
+var DefaultThresholds = Thresholds{CPUShare: 0.5, GPULoad: 30, MemPressure: 10, AgentHeadroom: 2 << 30, TmpFull: 90}
 
 // Load is the verdict on whether the machine is busy, with its reasons.
 type Load struct {
@@ -75,6 +77,11 @@ func (v *View) Load(th Thresholds) Load {
 	if p := v.Snap.Pressure.Memory; p > th.MemPressure {
 		l.Reasons = append(l.Reasons, fmt.Sprintf("memory pressure %.0f%%", p))
 	}
+	if f := v.Snap.Tmp; th.TmpFull > 0 && f.TmpFS && f.Total > 0 && f.Free <= f.Total {
+		if used := 100 * float64(f.Total-f.Free) / float64(f.Total); used > th.TmpFull {
+			l.Reasons = append(l.Reasons, fmt.Sprintf("/tmp %s full, %s free (tmpfs, so it uses RAM)", Above(used, th.TmpFull), Bytes(f.Free)))
+		}
+	}
 	if t := v.T3; t != nil && t.Limits.MemoryHigh > 0 && t.Memory > 0 {
 		switch high := t.Limits.MemoryHigh; {
 		case t.Memory >= high:
@@ -97,6 +104,16 @@ func (v *View) Load(th Thresholds) Load {
 		l.Quiet = cpu + ", no game, no memory pressure"
 	}
 	return l
+}
+
+// Above words a percentage that is above limit so that it reads above it:
+// whole when rounding keeps it above, else one decimal rounded up (90.4 %
+// at a limit of 90 is "90.4%", not "90%").
+func Above(pct, limit float64) string {
+	if r := math.Round(pct); r > limit {
+		return fmt.Sprintf("%.0f%%", r)
+	}
+	return fmt.Sprintf("%.1f%%", math.Ceil(pct*10)/10)
 }
 
 // gpuLoad words a GPU's load: its power draw where that's known, which

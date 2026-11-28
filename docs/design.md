@@ -300,7 +300,8 @@ Wording follows the evidence rules: Pulse reports what was measured and what els
 - CPU above 50 % of all cores over the window;
 - a GPU drawing more than 30 % of its power limit (72 W of 240 W here; utilisation above 30 % where power can't be read), when no game explains it;
 - memory pressure: PSI `some avg10` above 10 %;
-- T3's agents are within 2 GB of their memory limit.
+- T3's agents are within 2 GB of their memory limit;
+- `/tmp` is a tmpfs and more than 90 % full (Linux only; the reason prints one decimal when the whole number would not read above the limit, e.g. "90.4%"): what it holds uses RAM or swap, and when it fills up every program that writes temporary files fails (on 2026-11-28 a full 32 GB `/tmp` broke every agent's shell at once).
 
 Game markers:
 
@@ -314,7 +315,7 @@ Checked 2026-11-09: Heroic 2.22.4 sets those variables on every game it starts, 
 
 Markers inside a T3 agent scope don't count: an agent's test under a headless gamescope isn't somebody playing.
 
-The thresholds live in the config file, `$XDG_CONFIG_HOME/pulse-monitor/config` (`key = value` lines: `cpu_busy`, `gpu_busy`, `memory_pressure`, `agent_headroom`), and so do extra game markers (`game_process`, `game_env`); `pulse help config` prints the keys. A line Pulse can't use is reported on stderr and skipped. The verdict always lists its reasons, so an agent never has to trust a bare "busy", and a quiet verdict says what was checked: `quiet: cpu 0.8 of 16 cores, no game, no memory pressure`. A CPU reason names the heaviest group, since the asking agent's own build counts too. Pulse's SKILL.md tells agents: run `pulse load` before timing measurements or heavy benchmarks, and if it says busy, skip the measurement and say why.
+The thresholds live in the config file, `$XDG_CONFIG_HOME/pulse-monitor/config` (`key = value` lines: `cpu_busy`, `gpu_busy`, `memory_pressure`, `agent_headroom`, `tmp_full`), and so do extra game markers (`game_process`, `game_env`); `pulse help config` prints the keys. A line Pulse can't use is reported on stderr and skipped. The verdict always lists its reasons, so an agent never has to trust a bare "busy", and a quiet verdict says what was checked: `quiet: cpu 0.8 of 16 cores, no game, no memory pressure`. A CPU reason names the heaviest group, since the asking agent's own build counts too. Pulse's SKILL.md tells agents: run `pulse load` before timing measurements or heavy benchmarks, and if it says busy, skip the measurement and say why.
 
 ## Recording runs
 
