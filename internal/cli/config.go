@@ -31,6 +31,8 @@ One "key = value" per line; # starts a comment. Every key is optional:
                          counts as busy whatever the GPU does
   memory_pressure = 10   busy above this memory pressure (some avg10, percent)
   agent_headroom = 2     busy when T3's agents are within this many GB of being throttled
+  tmp_full = 90          busy when /tmp is a tmpfs (so it holds RAM) fuller than this
+                         percent; 0 never
   game_process = name    a program that counts as a game; may be repeated
   game_env = NAME        an environment variable that marks a game's processes
                          (its value is shown as the game's name); may be repeated
@@ -96,6 +98,10 @@ func ParseConfig(text string) (cfg Config, problems []string) {
 		case "agent_headroom":
 			if n, ok := number(0, 1024); ok {
 				cfg.Thresholds.AgentHeadroom = uint64(n * (1 << 30))
+			}
+		case "tmp_full":
+			if n, ok := number(0, 100); ok {
+				cfg.Thresholds.TmpFull = n
 			}
 		case "game_process":
 			cfg.GameProcess = append(cfg.GameProcess, val)

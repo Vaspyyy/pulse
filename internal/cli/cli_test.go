@@ -16,6 +16,7 @@ import (
 	"github.com/Vaspyyy/pulse/collect/collecttest"
 	"github.com/Vaspyyy/pulse/collect/gpu"
 	"github.com/Vaspyyy/pulse/collect/t3"
+	"github.com/Vaspyyy/pulse/internal/query"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files in testdata")
@@ -212,6 +213,34 @@ func TestGPULoad(t *testing.T) {
 	out, _, _ = runEnv(t, m, nil, with(dev, ""), "load")
 	if want := "busy: gpu at 45%, most from python3 (88%)\n"; out != want {
 		t.Errorf("without power: %q, want %q", out, want)
+	}
+}
+
+func TestTmpFull(t *testing.T) {
+	quiet := "quiet: cpu 0.2 of 16 cores, no game, no memory pressure\n"
+	for _, c := range []struct {
+		name        string
+		total, free uint64
+		tmpfs       bool
+		want        string
+	}{
+		{"full tmpfs", 32 * gib, 2 * gib, true, "busy: /tmp 94% full, 2.0 GB free (tmpfs: it is RAM)\n"},
+		{"tmpfs below the limit", 32 * gib, 7 * gib, true, quiet},
+		{"full disk", 32 * gib, 1 * gib, false, quiet},
+	} {
+		m := collecttest.New(16, 62*gib, 50*gib)
+		m.Tmp(c.total, c.free, c.tmpfs)
+		m.Add(collecttest.P{PID: 100, PPID: 1, Comm: "bash", Args: []string{"-bash"}, Start: 100, RSS: 8 * mib})
+		if out, _, _ := run(t, m, map[int]uint64{100: 5}, "load"); out != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, out, c.want)
+		}
+	}
+	cfg, problems := ParseConfig("tmp_full = 0\n")
+	if cfg.Thresholds.TmpFull != 0 || len(problems) != 0 {
+		t.Errorf("tmp_full = 0: %v %v", cfg.Thresholds.TmpFull, problems)
+	}
+	if DefaultTmp := query.DefaultThresholds.TmpFull; DefaultTmp != 90 {
+		t.Errorf("default tmp_full %v, want 90", DefaultTmp)
 	}
 }
 

@@ -159,3 +159,17 @@ func TestSharedEvery(t *testing.T) {
 		t.Errorf("after shrinking: %d MB resident, %d MB shared", got.RSS/mib, got.Shared/mib)
 	}
 }
+
+func TestStatfsLive(t *testing.T) {
+	statfs := collect.Live().Statfs
+	if statfs == nil {
+		t.Fatal("the live roots read no /tmp")
+	}
+	f, ok := statfs("/")
+	if !ok || f.Total == 0 || f.Free > f.Total {
+		t.Errorf("statfs(/) = %+v, %v", f, ok)
+	}
+	if _, ok := statfs("/does/not/exist"); ok {
+		t.Error("statfs of a missing path reported ok")
+	}
+}
